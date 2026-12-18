@@ -49,6 +49,8 @@ self.addEventListener('fetch', (event) => {
   // Fora do app-shell do contador de propósito: são 600 KB que não têm nada a
   // ver com jogar, e cacheá-los faria o visitante ver um ranking velho.
   if (event.request.url.includes('/deck-lab/')) return;
+  // /cada-segundo/ (protótipo do jogo) pelo mesmo motivo: versão nova tem que chegar na hora.
+  if (event.request.url.includes('/cada-segundo/')) return;
 
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {

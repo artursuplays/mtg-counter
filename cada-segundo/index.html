@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Cada Segundo — protótipo zero</title>
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 13px monospace; }
+  #jogo { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; }
+  canvas { image-rendering: pixelated; width: 960px; max-width: 100%; background: #1b1b2b; }
+  #hud { min-width: 220px; white-space: pre; }
+  #controles { display: flex; gap: 12px; align-items: center; padding: 0 8px; user-select: none; touch-action: none; }
+  #controles button { font: 16px monospace; padding: 14px 18px; background: #333; color: #eee; border: 1px solid #666; }
+  #mao.ativo { background: #a33; }
+  #painel { padding: 8px; }
+  table { border-collapse: collapse; } td, th { border: 1px solid #333; padding: 2px 6px; }
+  td:first-child { color: #fc6; }
+  input[type=number] { width: 80px; }
+</style>
+</head>
+<body>
+<div id="jogo">
+  <canvas id="tela" width="320" height="180"></canvas>
+  <div id="hud"></div>
+</div>
+<div id="controles">
+  <button id="mao" class="ativo">FREIO DE MÃO<br>(segure · Espaço)</button>
+  <label>Freio <input id="freio" type="range" min="0" max="100" value="0"></label>
+  <button id="desce">− (Q)</button><button id="sobe">+ (E)</button>
+  <label>Acelerador (TPS) <input id="dial" type="range" min="0" max="100" value="0"></label>
+  <button id="reset">Reset (R)</button>
+</div>
+<p style="padding:0 8px">Teclado: ↑/W acelerador 100% · ↓/S freio · Espaço segura o freio de mão, soltar = largada · E/Q troca · R reinicia.
+Largada: segure o freio de mão, acerte o giro (o 2-step segura em P-11), solte no verde. A árvore só desce quando você acelera.</p>
+<div id="painel"></div>
+
+<script src="fisica.js"></script>
+<script src="carros.js"></script>
+<script src="corrida.js"></script>
+<script src="entrada.js"></script>
+<script src="painel.js"></script>
+<script>
+const tela = document.getElementById('tela'), g = tela.getContext('2d');
+g.imageSmoothingEnabled = false;
+const p = carroBase();
+let c = novaCorrida(p);
+Entrada.ligarTouch();
+montarPainel(document.getElementById('painel'), p, () => {});
+
+function reiniciar() { c = novaCorrida(p); Entrada.st.freioMao = true; document.getElementById('mao').classList.add('ativo'); }
+
+let ultimo = performance.now(), sobra = 0;
+function quadro(agora) {
+  sobra += Math.min(0.1, (agora - ultimo) / 1000); ultimo = agora;
+  for (const ped of Entrada.pedidos()) {
+    if (ped === 'reset') reiniciar(); else trocar(c.s, p, ped);
+  }
+  const e = Entrada.ler();
+  while (sobra >= DT) { if (!c.fim) avancar(c, e, p); sobra -= DT; }
+  desenhar(e); requestAnimationFrame(quadro);
+}
+
+const PX = 8; // pixels por metro
+function desenhar(e) {
+  const s = c.s, camX = s.x * PX - 90;
+  g.fillStyle = '#1b1b2b'; g.fillRect(0, 0, 320, 180);
+  g.fillStyle = '#2a2a2a'; g.fillRect(0, 130, 320, 50);           // pista
+  g.fillStyle = '#555';
+  for (let m = Math.floor(camX / PX / 10) * 10; m * PX < camX + 330; m += 10) {
+    const x = Math.round(m * PX - camX); g.fillRect(x, 160, 4, 2);
+  }
+  for (const [nome, m] of Object.entries(MARCOS)) {                  // linhas de marco
+    const x = Math.round((m + ROLLOUT) * PX - camX);
+    if (x > -10 && x < 330) { g.fillStyle = '#ddd'; g.fillRect(x, 130, 1, 50); g.fillText(nome, x + 2, 128); }
+  }
+  // carro: retângulos em pixel, gira em torno da roda traseira (empinada)
+  g.save(); g.translate(Math.round(s.x * PX - camX) + 70 - 70, 0);
+  const rx = 70, ry = 150;
+  g.translate(rx, ry); g.rotate(-s.theta);
+  g.fillStyle = '#c33'; g.fillRect(-6, -14, 36, 10);
+  g.fillStyle = '#922'; g.fillRect(2, -20, 18, 6);
+  g.fillStyle = '#8cf'; g.fillRect(12, -19, 7, 4);
+  g.fillStyle = '#111'; g.fillRect(-3, -5, 7, 7); g.fillRect(20, -5, 7, 7);
+  g.restore();
+  // fumaça de patinação
+  if (Math.abs(s.slip) > 0.3 && s.ww > 1) { g.fillStyle = 'rgba(200,200,200,.5)'; g.fillRect(52 - Math.random() * 20, 140 + Math.random() * 6, 6, 4); }
+  // árvore
+  const l = luzes(c);
+  for (let i = 0; i < 3; i++) { g.fillStyle = l > i && l < 4 ? '#fb0' : '#331'; g.fillRect(8, 10 + i * 10, 8, 8); }
+  g.fillStyle = c.queimou ? '#f00' : (l === 4 ? '#0f0' : '#131'); g.fillRect(8, 42, 8, 8);
+
+  const rpm = s.we * RPM;
+  const m = c.marcos, f = x => x ? x.t.toFixed(3) + ' s  ' + x.v.toFixed(0) + ' km/h' : '—';
+  document.getElementById('hud').textContent =
+`${c.fase.toUpperCase()}${c.fim ? ' · ' + c.fim : ''}
+Marcha  ${s.marcha}      ${s.corteGiro ? 'CORTE' : ''}
+Giro    ${rpm.toFixed(0).padStart(5)} rpm  ${'█'.repeat(Math.round(rpm / p.giroMax * 12)).padEnd(12, '░')}
+Vel.    ${(s.v * 3.6).toFixed(1)} km/h
+TPS     ${(e.tps * 100).toFixed(0)}%   Pressão ${(s.boost * 100).toFixed(0)}%
+Patin.  ${s.slip.toFixed(2)}   Empinada ${(s.theta * 57.3).toFixed(1)}°
+Embr.   ${(s.embreagem * 100).toFixed(0)}% ${s.travada ? 'acoplada' : ''}
+
+RT      ${c.rt === null ? '—' : (c.queimou ? 'QUEIMOU ' : '') + c.rt.toFixed(3) + ' s'}
+60 ft   ${f(m['60ft'])}
+1/8     ${f(m['1/8'])}
+1/4     ${f(m['1/4'])}`;
+}
+requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
