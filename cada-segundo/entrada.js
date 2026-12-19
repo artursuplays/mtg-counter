@@ -3,19 +3,30 @@ const Entrada = (() => {
   const st = { dial: 0, freio: 0, teclaAcel: false, teclaFreio: false, freioMao: true, pedidos: [] };
   const $ = id => document.getElementById(id);
 
+  // Teclas do jogo nunca chegam à página: sem isto, Espaço e setas rolam a tela
+  // (inclusive na repetição de tecla segurada) e acionam o botão/slider com foco.
+  const TECLAS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyE', 'KeyQ', 'KeyR']);
+  const doJogo = e => {
+    if (!TECLAS.has(e.code) || e.target.matches?.('input[type=number], input[type=text], textarea')) return false;
+    e.preventDefault();
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    return true;
+  };
+
   addEventListener('keydown', e => {
-    if (e.repeat) return;
+    if (!doJogo(e) || e.repeat) return;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') st.teclaAcel = true;
     if (e.code === 'ArrowDown' || e.code === 'KeyS') st.teclaFreio = true;
-    if (e.code === 'Space') { st.freioMao = true; e.preventDefault(); }
+    if (e.code === 'Space') { st.freioMao = true; $('mao').classList.add('ativo'); }
     if (e.code === 'KeyE') st.pedidos.push(+1);
     if (e.code === 'KeyQ') st.pedidos.push(-1);
     if (e.code === 'KeyR') st.pedidos.push('reset');
   });
   addEventListener('keyup', e => {
+    if (!doJogo(e)) return;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') st.teclaAcel = false;
     if (e.code === 'ArrowDown' || e.code === 'KeyS') st.teclaFreio = false;
-    if (e.code === 'Space') st.freioMao = false;
+    if (e.code === 'Space') { st.freioMao = false; $('mao').classList.remove('ativo'); }
   });
 
   function ligarTouch() {

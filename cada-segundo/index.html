@@ -6,11 +6,12 @@
 <title>Cada Segundo — protótipo zero</title>
 <style>
   body { margin: 0; background: #111; color: #ddd; font: 13px monospace; }
-  #jogo { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; }
-  canvas { image-rendering: pixelated; width: 960px; max-width: 100%; background: #1b1b2b; }
-  #hud { min-width: 220px; white-space: pre; }
+  #jogo { display: flex; gap: 8px; padding: 8px; align-items: flex-start; }
+  canvas { image-rendering: pixelated; display: block; background: #1b1b2b; flex: none; }
+  #hud { min-width: 240px; white-space: pre; }
+  @media (max-aspect-ratio: 4/3) { #jogo { flex-direction: column; } }
   #controles { display: flex; gap: 12px; align-items: center; padding: 0 8px; user-select: none; touch-action: none; }
-  #controles button { font: 16px monospace; padding: 14px 18px; background: #333; color: #eee; border: 1px solid #666; }
+  #controles button { outline: none; } #controles button { font: 16px monospace; padding: 14px 18px; background: #333; color: #eee; border: 1px solid #666; }
   #mao.ativo { background: #a33; }
   #painel { padding: 8px; }
   table { border-collapse: collapse; } td, th { border: 1px solid #333; padding: 2px 6px; }
@@ -46,6 +47,19 @@ const p = carroBase();
 let c = novaCorrida(p);
 Entrada.ligarTouch();
 montarPainel(document.getElementById('painel'), p, () => {});
+
+// Tela: maior 16:9 que cabe na janela com HUD e controles visíveis, sem rolar.
+// Escala inteira (×2, ×3...) quando dá, para o pixel não borrar.
+function encaixar() {
+  const lado = !matchMedia('(max-aspect-ratio: 4/3)').matches;
+  const hud = document.getElementById('hud'), ctl = document.getElementById('controles');
+  const w = innerWidth - 16 - (lado ? hud.offsetWidth + 8 : 0);
+  const h = innerHeight - 16 - ctl.offsetHeight - 8 - (lado ? 0 : hud.offsetHeight + 8);
+  let k = Math.max(1, Math.min(w / 320, h / 180));
+  if (k >= 2) k = Math.floor(k);
+  tela.style.width = Math.floor(320 * k) + 'px'; tela.style.height = Math.floor(180 * k) + 'px';
+}
+addEventListener('resize', encaixar);
 
 function reiniciar() { c = novaCorrida(p); Entrada.st.freioMao = true; document.getElementById('mao').classList.add('ativo'); }
 
@@ -100,11 +114,10 @@ TPS     ${(e.tps * 100).toFixed(0)}%   Pressão ${(s.boost * 100).toFixed(0)}%
 Patin.  ${s.slip.toFixed(2)}   Empinada ${(s.theta * 57.3).toFixed(1)}°
 Embr.   ${(s.embreagem * 100).toFixed(0)}% ${s.travada ? 'acoplada' : ''}
 
-RT      ${c.rt === null ? '—' : (c.queimou ? 'QUEIMOU ' : '') + c.rt.toFixed(3) + ' s'}
-60 ft   ${f(m['60ft'])}
-1/8     ${f(m['1/8'])}
-1/4     ${f(m['1/4'])}`;
+RT      ${c.rt === null ? '—' : c.rt === -Infinity ? 'QUEIMOU · saiu antes da árvore' : (c.queimou ? 'QUEIMOU ' : '') + c.rt.toFixed(3) + ' s'}
+${Object.keys(MARCOS).map(k => k.padEnd(8) + f(m[k])).join('\n')}`;
 }
+encaixar();
 requestAnimationFrame(quadro);
 </script>
 </body>

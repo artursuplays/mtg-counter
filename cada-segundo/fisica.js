@@ -148,7 +148,10 @@ function trocar(s, p, delta) {
 }
 
 // Cronometragem de arrancada: RT e ET a partir do feixe de stage (rollout).
-const MARCOS = { '60ft': 18.288, '1/8': 201.168, '1/4': 402.336 };
+// Pista total: 5 milhas (1 mi = 1609,344 m). O último marco é a chegada.
+const MI = 1609.344;
+const MARCOS = { '60ft': 18.288, '1/8': MI / 8, '1/4': MI / 4, '1/2': MI / 2,
+  '1 mi': MI, '2 mi': 2 * MI, '3 mi': 3 * MI, '4 mi': 4 * MI, '5 mi': 5 * MI };
 
 if (typeof window !== 'undefined') Object.assign(window, { MARCOS, DT, RPM });
 if (typeof module !== 'undefined') module.exports = { passo, novoEstado, trocar, MARCOS, DT, RPM, lerp };

@@ -33,7 +33,8 @@ function avancar(c, e, p) {
     for (const [nome, m] of Object.entries(_F.MARCOS)) {
       if (!(nome in c.marcos) && d >= m) c.marcos[nome] = { t: s.t - c.tSaida, v: s.v * 3.6 };
     }
-    if ('1/4' in c.marcos && !c.fim) { c.fim = 'chegou'; c.fase = 'fim'; }
+    const chegada = Object.keys(_F.MARCOS).at(-1);
+    if (chegada in c.marcos && !c.fim) { c.fim = 'chegou'; c.fase = 'fim'; }
   }
   if (s.capotou && !c.fim) { c.fim = 'capotou'; c.fase = 'fim'; }
   return c;
