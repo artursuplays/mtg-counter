@@ -98,10 +98,15 @@ function desenhar(e) {
   g.restore();
   // fumaça de patinação
   if (Math.abs(s.slip) > 0.3 && s.ww > 1) { g.fillStyle = 'rgba(200,200,200,.5)'; g.fillRect(52 - Math.random() * 20, 140 + Math.random() * 6, 6, 4); }
-  // árvore
-  const l = luzes(c);
-  for (let i = 0; i < 3; i++) { g.fillStyle = l > i && l < 4 ? '#fb0' : '#331'; g.fillRect(8, 10 + i * 10, 8, 8); }
-  g.fillStyle = c.queimou ? '#f00' : (l === 4 ? '#0f0' : '#131'); g.fillRect(8, 42, 8, 8);
+  // árvore: carcaça, stage (acende alinhado), 3 âmbar em sequência, verde e vermelho
+  const l = luzes(c), lamp = (y, cor) => { g.fillStyle = cor; g.fillRect(9, y, 10, 10); g.fillRect(25, y, 10, 10); };
+  g.fillStyle = '#222'; g.fillRect(4, 4, 36, 104); g.fillStyle = '#444'; g.fillRect(20, 108, 4, 22);
+  g.fillStyle = '#ccc'; g.fillText('STAGE', 7, 13);
+  lamp(16, c.tSaida === null ? '#ffe' : '#332');
+  for (let i = 0; i < 3; i++) lamp(32 + i * 14, l === i + 1 ? '#fb0' : '#331');
+  lamp(76, !c.queimou && l === 4 ? '#0f0' : '#131');
+  lamp(92, c.queimou ? '#f00' : '#311');
+  if (c.fase === 'alinhado') { g.fillStyle = '#fc6'; g.fillText('acelere p/ descer', 46, 14); }
 
   const rpm = s.we * RPM;
   const m = c.marcos, f = x => x ? x.t.toFixed(3) + ' s  ' + x.v.toFixed(0) + ' km/h' : '—';
