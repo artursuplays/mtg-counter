@@ -75,21 +75,23 @@ function quadro(agora) {
 }
 
 const PX = 8; // pixels por metro
+// Duas faixas: cima reservada ao oponente (FAIXA_OP, ainda vazia), baixo é o jogador.
+const PISTA_Y = 110, DIVISA_Y = 145, FAIXA_OP = 141, FAIXA_EU = 175;
 function desenhar(e) {
   const s = c.s, camX = s.x * PX - 90;
   g.fillStyle = '#1b1b2b'; g.fillRect(0, 0, 320, 180);
-  g.fillStyle = '#2a2a2a'; g.fillRect(0, 130, 320, 50);           // pista
+  g.fillStyle = '#2a2a2a'; g.fillRect(0, PISTA_Y, 320, 180 - PISTA_Y); // pista
   g.fillStyle = '#555';
   for (let m = Math.floor(camX / PX / 10) * 10; m * PX < camX + 330; m += 10) {
-    const x = Math.round(m * PX - camX); g.fillRect(x, 160, 4, 2);
+    const x = Math.round(m * PX - camX); g.fillRect(x, DIVISA_Y, 4, 2);   // divisa tracejada
   }
   for (const [nome, m] of Object.entries(MARCOS)) {                  // linhas de marco
     const x = Math.round((m + ROLLOUT) * PX - camX);
-    if (x > -10 && x < 330) { g.fillStyle = '#ddd'; g.fillRect(x, 130, 1, 50); g.fillText(nome, x + 2, 128); }
+    if (x > -10 && x < 330) { g.fillStyle = '#ddd'; g.fillRect(x, PISTA_Y, 1, 180 - PISTA_Y); g.fillText(nome, x + 2, PISTA_Y - 2); }
   }
   // carro: retângulos em pixel, gira em torno da roda traseira (empinada)
   g.save(); g.translate(Math.round(s.x * PX - camX) + 70 - 70, 0);
-  const rx = 70, ry = 150;
+  const rx = 70, ry = FAIXA_EU;
   g.translate(rx, ry); g.rotate(-s.theta);
   g.fillStyle = '#c33'; g.fillRect(-6, -14, 36, 10);
   g.fillStyle = '#922'; g.fillRect(2, -20, 18, 6);
@@ -97,10 +99,10 @@ function desenhar(e) {
   g.fillStyle = '#111'; g.fillRect(-3, -5, 7, 7); g.fillRect(20, -5, 7, 7);
   g.restore();
   // fumaça de patinação
-  if (Math.abs(s.slip) > 0.3 && s.ww > 1) { g.fillStyle = 'rgba(200,200,200,.5)'; g.fillRect(52 - Math.random() * 20, 140 + Math.random() * 6, 6, 4); }
+  if (Math.abs(s.slip) > 0.3 && s.ww > 1) { g.fillStyle = 'rgba(200,200,200,.5)'; g.fillRect(52 - Math.random() * 20, FAIXA_EU - 10 + Math.random() * 6, 6, 4); }
   // árvore: carcaça, stage (acende alinhado), 3 âmbar em sequência, verde e vermelho
   const l = luzes(c), lamp = (y, cor) => { g.fillStyle = cor; g.fillRect(9, y, 10, 10); g.fillRect(25, y, 10, 10); };
-  g.fillStyle = '#222'; g.fillRect(4, 4, 36, 104); g.fillStyle = '#444'; g.fillRect(20, 108, 4, 22);
+  g.fillStyle = '#222'; g.fillRect(4, 4, 36, 104); g.fillStyle = '#444'; g.fillRect(20, 108, 4, PISTA_Y - 108);
   g.fillStyle = '#ccc'; g.fillText('STAGE', 7, 13);
   lamp(16, c.tSaida === null ? '#ffe' : '#332');
   for (let i = 0; i < 3; i++) lamp(32 + i * 14, l === i + 1 ? '#fb0' : '#331');
