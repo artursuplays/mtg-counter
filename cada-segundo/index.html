@@ -17,6 +17,22 @@
   table { border-collapse: collapse; } td, th { border: 1px solid #333; padding: 2px 6px; }
   td:first-child { color: #fc6; }
   input[type=number] { width: 80px; }
+  /* Celular: controles fixos no rodapé em 2 linhas (botões / sliders), HUD em 2 colunas. */
+  @media (pointer: coarse) {
+    body { font-size: 11px; }
+    #ajuda { display: none; }
+    #hud { min-width: 0; column-count: 2; column-gap: 12px; line-height: 1.25; }
+    #controles { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; background: #111;
+      flex-wrap: wrap; gap: 6px; padding: 6px; border-top: 1px solid #333; }
+    #controles button { flex: 1 1 0; padding: 10px 4px; font-size: 14px; }
+    #controles label { order: 1; flex: 1 1 40%; display: flex; flex-direction: column; font-size: 11px; }
+    #controles input[type=range] { width: 100%; height: 32px; margin: 0; }
+  }
+  @media (pointer: coarse) and (min-aspect-ratio: 4/3) {
+    #controles { flex-wrap: nowrap; }
+    #controles label { order: 0; flex: 2 1 0; }
+    #hud { overflow: auto; }
+  }
 </style>
 </head>
 <body>
@@ -25,13 +41,13 @@
   <div id="hud"></div>
 </div>
 <div id="controles">
-  <button id="mao" class="ativo">FREIO DE MÃO<br>(segure · Espaço)</button>
+  <button id="mao" class="ativo">FREIO DE MÃO<br>(segure)</button>
   <label>Freio <input id="freio" type="range" min="0" max="100" value="0"></label>
   <button id="desce">− (Q)</button><button id="sobe">+ (E)</button>
   <label>Acelerador (TPS) <input id="dial" type="range" min="0" max="100" value="0"></label>
   <button id="reset">Reset (R)</button>
 </div>
-<p style="padding:0 8px">Teclado: ↑/W acelerador 100% · ↓/S freio · Espaço segura o freio de mão, soltar = largada · E/Q troca · R reinicia.
+<p id="ajuda" style="padding:0 8px">Teclado: ↑/W acelerador 100% · ↓/S freio · Espaço segura o freio de mão, soltar = largada · E/Q troca · R reinicia.
 Largada: segure o freio de mão, acerte o giro (o 2-step segura em P-11), solte no verde. A árvore só desce quando você acelera.</p>
 <div id="painel"></div>
 
@@ -58,12 +74,15 @@ function encaixar() {
   let k = Math.max(1, Math.min(w / 320, h / 180));
   if (k >= 2) k = Math.floor(k);
   tela.style.width = Math.floor(320 * k) + 'px'; tela.style.height = Math.floor(180 * k) + 'px';
+  // controles fixos no celular: reserva o espaço para não cobrir o painel
+  document.body.style.paddingBottom = getComputedStyle(ctl).position === 'fixed' ? ctl.offsetHeight + 'px' : '';
+  if (lado) hud.style.maxHeight = (innerHeight - 16 - (getComputedStyle(ctl).position === 'fixed' ? ctl.offsetHeight + 8 : 0)) + 'px';
 }
 addEventListener('resize', encaixar);
 
 function reiniciar() { c = novaCorrida(p); Entrada.st.freioMao = true; document.getElementById('mao').classList.add('ativo'); }
 
-let ultimo = performance.now(), sobra = 0;
+let ultimo = performance.now(), sobra = 0, encaixado = false; // reencaixa após o HUD ganhar texto
 function quadro(agora) {
   sobra += Math.min(0.1, (agora - ultimo) / 1000); ultimo = agora;
   for (const ped of Entrada.pedidos()) {
@@ -71,7 +90,7 @@ function quadro(agora) {
   }
   const e = Entrada.ler();
   while (sobra >= DT) { if (!c.fim) avancar(c, e, p); sobra -= DT; }
-  desenhar(e); requestAnimationFrame(quadro);
+  desenhar(e); if (!encaixado) { encaixar(); encaixado = true; } requestAnimationFrame(quadro);
 }
 
 const PX = 8; // pixels por metro
