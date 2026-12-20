@@ -52,19 +52,23 @@
 <p id="ajuda" style="padding:0 8px">Teclado: ↑/W acelerador 100% · ↓/S freio · Espaço segura o freio de mão, soltar = largada · E/Q troca · R reinicia.
 Largada: segure o freio de mão, acerte o giro (o 2-step segura em P-11), solte no verde. A árvore só desce quando você acelera.</p>
 <div id="painel"></div>
+<div id="painelRival" style="padding:8px"></div>
 
 <script src="fisica.js?v=2"></script>
-<script src="carros.js?v=2"></script>
+<script src="carros.js?v=3"></script>
 <script src="corrida.js?v=2"></script>
 <script src="entrada.js?v=2"></script>
-<script src="painel.js?v=2"></script>
+<script src="painel.js?v=3"></script>
+<script src="ia.js?v=1"></script>
 <script>
 const tela = document.getElementById('tela'), g = tela.getContext('2d');
 g.imageSmoothingEnabled = false;
-const p = carroBase();
-let c = novaCorrida(p);
+const p = carroBase();            // jogador: VW up!
+const p2 = carro300cSRT8();       // rival: 300C SRT8, larga sozinho (ia.js)
+let c = novaCorrida(p), c2 = novaCorrida(p2), ia = novaIA(p2);
 Entrada.ligarTouch();
-montarPainel(document.getElementById('painel'), p, () => {});
+montarPainel(document.getElementById('painel'), p, () => {}, 'Seu carro — VW up!');
+montarPainel(document.getElementById('painelRival'), p2, () => { ia = novaIA(p2); }, 'Rival — Chrysler 300C SRT8 6.1 Hemi (IA)', true);
 
 // Tela: maior 16:9 que cabe na janela com HUD e controles visíveis, sem rolar.
 // Escala inteira (×2, ×3...) quando dá, para o pixel não borrar.
@@ -82,7 +86,7 @@ function encaixar() {
 }
 addEventListener('resize', encaixar);
 
-function reiniciar() { c = novaCorrida(p); Entrada.st.freioMao = true; document.getElementById('mao').classList.add('ativo'); }
+function reiniciar() { c = novaCorrida(p); c2 = novaCorrida(p2); ia = novaIA(p2); Entrada.st.freioMao = true; document.getElementById('mao').classList.add('ativo'); }
 
 let ultimo = performance.now(), sobra = 0, encaixado = false; // reencaixa após o HUD ganhar texto
 function quadro(agora) {
@@ -91,14 +95,26 @@ function quadro(agora) {
     if (ped === 'reset') reiniciar(); else trocar(c.s, p, ped);
   }
   const e = Entrada.ler();
-  while (sobra >= DT) { if (!c.fim) avancar(c, e, p); sobra -= DT; }
+  while (sobra >= DT) {
+    if (!c.fim) avancar(c, e, p);
+    if (!c2.fim) { sincronizarArvore(c2, c); avancar(c2, entradaIA(ia, c2, p2), p2); }
+    sobra -= DT;
+  }
   desenhar(e); if (!encaixado) { encaixar(); encaixado = true; } requestAnimationFrame(quadro);
 }
 
 const PX = 8; // pixels por metro
-const SPRITE = new Image(); SPRITE.src = '300c.png?v=2'; // arte 1 do Higgsfield (perfil), recortada, 56x17
+const SPRITE = new Image(); SPRITE.src = 'up.png?v=1';       // jogador: up! (arte 3 do Higgsfield), 40x16
+const SPRITE_RIVAL = new Image(); SPRITE_RIVAL.src = '300c.png?v=3'; // rival: 300C (arte 1), 56x17
 // Duas faixas: cima reservada ao oponente (FAIXA_OP, ainda vazia), baixo é o jogador.
 const PISTA_Y = 110, DIVISA_Y = 145, FAIXA_OP = 141, FAIXA_EU = 175;
+// carro: sprite girando em torno da roda traseira (empinada); retângulo se a imagem não carregou
+function carro(s, spr, x, y) {
+  g.save(); g.translate(x, y); g.rotate(-s.theta);
+  if (spr.complete && spr.naturalWidth) g.drawImage(spr, -9, 3 - spr.height);
+  else { g.fillStyle = '#c33'; g.fillRect(-6, -14, 36, 10); }
+  g.restore();
+}
 function desenhar(e) {
   const s = c.s, camX = s.x * PX - 90;
   g.fillStyle = '#1b1b2b'; g.fillRect(0, 0, 320, 180);
@@ -111,13 +127,8 @@ function desenhar(e) {
     const x = Math.round((m + ROLLOUT) * PX - camX);
     if (x > -10 && x < 330) { g.fillStyle = '#ddd'; g.fillRect(x, PISTA_Y, 1, 180 - PISTA_Y); g.fillText(nome, x + 2, PISTA_Y - 2); }
   }
-  // carro: retângulos em pixel, gira em torno da roda traseira (empinada)
-  g.save(); g.translate(Math.round(s.x * PX - camX) + 70 - 70, 0);
-  const rx = 70, ry = FAIXA_EU;
-  g.translate(rx, ry); g.rotate(-s.theta);
-  if (SPRITE.complete && SPRITE.naturalWidth) g.drawImage(SPRITE, -11, 3 - SPRITE.height); // 300C perfil, roda traseira no pivô
-  else { g.fillStyle = '#c33'; g.fillRect(-6, -14, 36, 10); g.fillStyle = '#111'; g.fillRect(-3, -5, 7, 7); g.fillRect(20, -5, 7, 7); }
-  g.restore();
+  carro(c2.s, SPRITE_RIVAL, Math.round(c2.s.x * PX - camX) + 70, FAIXA_OP); // rival na faixa de cima
+  carro(s, SPRITE, Math.round(s.x * PX - camX) + 70, FAIXA_EU);
   // fumaça de patinação
   if (Math.abs(s.slip) > 0.3 && s.ww > 1) { g.fillStyle = 'rgba(200,200,200,.5)'; g.fillRect(52 - Math.random() * 20, FAIXA_EU - 10 + Math.random() * 6, 6, 4); }
   // árvore: carcaça, stage (acende alinhado), 3 âmbar em sequência, verde e vermelho
@@ -131,7 +142,7 @@ function desenhar(e) {
   if (c.fase === 'alinhado') { g.fillStyle = '#fc6'; g.fillText('acelere p/ descer', 46, 14); }
 
   const rpm = s.we * RPM;
-  const m = c.marcos, f = x => x ? x.t.toFixed(3) + ' s  ' + x.v.toFixed(0) + ' km/h' : '—';
+  const m = c.marcos, m2 = c2.marcos, f = x => x ? x.t.toFixed(3) + ' s  ' + x.v.toFixed(0) + ' km/h' : '—';
   document.getElementById('hud').textContent =
 `${c.fase.toUpperCase()}${c.fim ? ' · ' + c.fim : ''}
 Marcha  ${s.marcha}      ${s.corteGiro ? 'CORTE' : ''}
@@ -142,7 +153,10 @@ Patin.  ${s.slip.toFixed(2)}   Empinada ${(s.theta * 57.3).toFixed(1)}°
 Embr.   ${(s.embreagem * 100).toFixed(0)}% ${s.travada ? 'acoplada' : ''}
 
 RT      ${c.rt === null ? '—' : c.rt === -Infinity ? 'QUEIMOU · saiu antes da árvore' : (c.queimou ? 'QUEIMOU ' : '') + c.rt.toFixed(3) + ' s'}
-${Object.keys(MARCOS).map(k => k.padEnd(8) + f(m[k])).join('\n')}`;
+${Object.keys(MARCOS).map(k => k.padEnd(8) + f(m[k]) + (m2[k] ? '  | rival ' + m2[k].t.toFixed(3) : '')).join('\n')}
+
+RIVAL   300C SRT8 · ${c2.fase.toUpperCase()}
+Rival RT ${c2.rt === null ? '—' : c2.rt.toFixed(3) + ' s'} · ${(c2.s.we * RPM).toFixed(0)} rpm · ${(c2.s.v * 3.6).toFixed(0)} km/h · M${c2.s.marcha}`;
 }
 encaixar();
 requestAnimationFrame(quadro);

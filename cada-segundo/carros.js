@@ -42,6 +42,10 @@ const PARAMS = [
   ['P-31', 'area', 'Área frontal', 2.07, 'm²', 1, 4, 0.01, ''],
   ['P-32', 'rolamento', 'Resistência de rolamento', 0.013, 'Crr', 0, 0.05, 0.001, ''],
   ['P-33', 'torqueFreio', 'Torque de freio', 3000, 'N·m', 500, 10000, 100, ''],
+  // IA do rival: só aparece no painel do rival
+  ['P-40', 'iaRtMin', 'Reação mínima da IA', 0.2, 's', 0, 1, 0.01, 'IA'],
+  ['P-41', 'iaRtMax', 'Reação máxima da IA', 0.3, 's', 0, 1, 0.01, 'IA'],
+  ['P-42', 'iaGiroTroca', 'Giro de troca da IA (câmbio automático)', 6000, 'rpm', 2000, 10000, 100, 'IA'],
   // Escondido (segredo para a comunidade): fica fora do painel padrão
   ['P-90', 'wheelieBar', 'Wheelie bar', false, 'bool', 0, 1, 1, 'ESCONDIDO'],
   ['P-91', 'wheelieBarAngulo', 'Ângulo máximo com wheelie bar', 0.04, 'rad', 0, 0.3, 0.01, 'ESCONDIDO'],
@@ -64,4 +68,20 @@ function carroTraseiro3000() {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { PARAMS, carroBase, carroTraseiro3000 };
+// curva do 6.1 Hemi (SRT8 2005-10): 425 cv a 6200 rpm, 569 N·m a 4800 rpm — verificar
+const CURVA_HEMI_61 = [[1000, 400], [2000, 470], [3000, 515], [4000, 550], [4800, 569], [5500, 545], [6200, 488], [6500, 450]];
+
+// Rival: Chrysler 300C SRT8, 6.1 Hemi aspirado, câmbio automático de 5 marchas (NAG1). Valores aproximados.
+function carro300cSRT8() {
+  return Object.assign(carroBase(), {
+    curvaTorque: CURVA_HEMI_61.map(r => r.slice()),
+    multTorque: 1, giroMax: 6400, marchaLenta: 700, inerciaMotor: 0.25, atritoMotor: 35,
+    fracaoAspirado: 1,
+    doisStep: true, giroLargada: 4000, tempoEmbreagem: 0.25, capEmbreagem: 520, tempoTroca: 0.35,
+    marchas: [3.59, 2.19, 1.41, 1.00, 0.83], diferencial: 3.06, eficiencia: 0.85, inerciaRodas: 3.2,
+    massa: 1960, tracao: 'traseira', fracaoTraseira: 0.47, alturaCG: 0.55, entreEixos: 3.05,
+    raioPneu: 0.355, mu: 1.3, cd: 0.34, area: 2.4, torqueFreio: 5000,
+  });
+}
+
+if (typeof module !== 'undefined') module.exports = { PARAMS, carroBase, carroTraseiro3000, carro300cSRT8 };

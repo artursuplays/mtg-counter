@@ -1,10 +1,10 @@
 // Painel dev: cada parâmetro com ID, unidade e descrição. Gerado de PARAMS (carros.js).
 // "Mexe no P-12" = linha P-12 desta tabela. Itens ESCONDIDOS só aparecem com ?segredo na URL.
-function montarPainel(el, p, aoMudar) {
+function montarPainel(el, p, aoMudar, titulo = '', ia = false) {
   const segredo = location.search.includes('segredo');
-  const linhas = PARAMS.filter(r => segredo || r[8] !== 'ESCONDIDO');
-  el.innerHTML = '<table><thead><tr><th>ID</th><th>Parâmetro</th><th>Valor</th><th>Un.</th><th>Nota</th></tr></thead><tbody></tbody></table>'
-    + '<button id="exportar">Copiar JSON</button>';
+  const linhas = PARAMS.filter(r => (segredo || r[8] !== 'ESCONDIDO') && (ia || r[8] !== 'IA'));
+  el.innerHTML = (titulo ? `<h3>${titulo}</h3>` : '') + '<table><thead><tr><th>ID</th><th>Parâmetro</th><th>Valor</th><th>Un.</th><th>Nota</th></tr></thead><tbody></tbody></table>'
+    + '<button class="exportar">Copiar JSON</button>';
   const tb = el.querySelector('tbody');
   for (const [id, chave, nome, , un, min, max, passo, nota] of linhas) {
     const tr = document.createElement('tr');
@@ -25,5 +25,5 @@ function montarPainel(el, p, aoMudar) {
     });
     tb.appendChild(tr);
   }
-  el.querySelector('#exportar').onclick = () => navigator.clipboard?.writeText(JSON.stringify(p, null, 1));
+  el.querySelector('.exportar').onclick = () => navigator.clipboard?.writeText(JSON.stringify(p, null, 1));
 }
