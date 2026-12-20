@@ -94,6 +94,7 @@ function quadro(agora) {
 }
 
 const PX = 8; // pixels por metro
+const SPRITE = new Image(); SPRITE.src = '300c.png?v=1'; // arte do Higgsfield recortada, 52x18
 // Duas faixas: cima reservada ao oponente (FAIXA_OP, ainda vazia), baixo é o jogador.
 const PISTA_Y = 110, DIVISA_Y = 145, FAIXA_OP = 141, FAIXA_EU = 175;
 function desenhar(e) {
@@ -112,10 +113,8 @@ function desenhar(e) {
   g.save(); g.translate(Math.round(s.x * PX - camX) + 70 - 70, 0);
   const rx = 70, ry = FAIXA_EU;
   g.translate(rx, ry); g.rotate(-s.theta);
-  g.fillStyle = '#c33'; g.fillRect(-6, -14, 36, 10);
-  g.fillStyle = '#922'; g.fillRect(2, -20, 18, 6);
-  g.fillStyle = '#8cf'; g.fillRect(12, -19, 7, 4);
-  g.fillStyle = '#111'; g.fillRect(-3, -5, 7, 7); g.fillRect(20, -5, 7, 7);
+  if (SPRITE.complete && SPRITE.naturalWidth) g.drawImage(SPRITE, -7, 2 - SPRITE.height); // 300C, roda traseira no pivô
+  else { g.fillStyle = '#c33'; g.fillRect(-6, -14, 36, 10); g.fillStyle = '#111'; g.fillRect(-3, -5, 7, 7); g.fillRect(20, -5, 7, 7); }
   g.restore();
   // fumaça de patinação
   if (Math.abs(s.slip) > 0.3 && s.ww > 1) { g.fillStyle = 'rgba(200,200,200,.5)'; g.fillRect(52 - Math.random() * 20, FAIXA_EU - 10 + Math.random() * 6, 6, 4); }
