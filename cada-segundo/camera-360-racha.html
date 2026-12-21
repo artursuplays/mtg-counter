@@ -12,7 +12,7 @@ input[type=range]{width:100%}
 .saida{background:#222;border:1px solid #444;padding:10px;font-family:monospace;white-space:pre}
 button{background:#333;color:#ddd;border:1px solid #555;padding:6px;cursor:pointer}
 button:hover{background:#444}
-#presets{display:grid;grid-template-columns:1fr;gap:4px}
+#presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 h1{font-size:16px;margin:0}
 </style></head><body>
 <canvas id="tela" width="1600" height="900"></canvas>
@@ -26,10 +26,8 @@ h1{font-size:16px;margin:0}
 <label>Deslocamento lateral <b id="vDx"></b></label><input id="dx" type="range" min="-3" max="3" step="0.1" value="0">
 <label>Deslocamento vertical <b id="vDy"></b></label><input id="dy" type="range" min="-2" max="2" step="0.1" value="0">
 <div class="saida" id="saida"></div>
-<div>Cena: <b id="cenaAtual"></b></div>
-<div style="display:flex;gap:6px"><button id="definir" style="flex:2;background:#7a5a10">Definir esta câmera para a cena</button><button id="limpar" style="flex:1">Apagar cena</button></div>
 <div id="presets"></div>
-<button id="copiar">Copiar todas as cenas (tabela)</button>
+<button id="copiar">Copiar valores (tabela)</button>
 </div>
 <script>
 // 300C 2005: 5,02 m × 1,88 m × 1,48 m; entre-eixos 3,05 m. Origem no centro do chão do carro.
@@ -108,28 +106,16 @@ function arrastar(e){const b=dc.getBoundingClientRect();let a=Math.atan2(e.clien
 dc.addEventListener('pointerdown',e=>{dc.setPointerCapture(e.pointerId);arrastar(e);dc.onpointermove=arrastar});
 dc.addEventListener('pointerup',()=>dc.onpointermove=null);
 ids.forEach(k=>$(k).addEventListener('input',desenhar));
-// cenas do racha: o usuário posiciona a câmera e toca "Definir"; fica salvo neste aparelho
-const CENAS=['Default','Início - Cena 1 a','Início - Cena 1 b','Início - Cena 1 c','Início - Cena 1 d','Início - Cena 2',
- 'Burnout - Cena 1 (transição pra câmera)','Largada - 1 a','Largada - 1 b','Ultrapassagem - 1 a','Ultrapassagem - 1 b','Ultrapassagem - 1 c',
- 'Especial 1/8 de milha','Especial 1/4 de milha','Especial 1/2 de milha','Especial 1 milha',
- 'Chegada ganhando','Chegada perdendo','Chegada empate','Chegada ultrapassando','Chegada sendo ultrapassado'];
-const CHAVE='camera360-racha-cenas';
-let salvas=JSON.parse(localStorage.getItem(CHAVE)||'{}');
-if(!salvas['Default'])salvas['Default']={az:90,el:4,di:20,zo:85,dx:1.2,dy:0};
-let atual='Default';
-const grava=()=>localStorage.setItem(CHAVE,JSON.stringify(salvas));
-const ocupa=()=>($('saida').textContent.match(/([\d.]+) %  \(caixa\)/)||[])[1]||'-';
-function lista(){const box=$('presets');box.innerHTML='';
- CENAS.forEach(n=>{const b=document.createElement('button');const v=salvas[n];
-  b.textContent=(v?'● ':'○ ')+n;b.style.textAlign='left';if(n===atual)b.style.outline='2px solid #e0a030';
-  b.onclick=()=>{atual=n;if(salvas[n])ids.forEach(k=>$(k).value=salvas[n][k]);desenhar();lista()};box.append(b)});
- $('cenaAtual').textContent=atual+(salvas[atual]?'':' (não definida)')}
-$('definir').onclick=()=>{desenhar();salvas[atual]={...valores(),ocupa:ocupa()};grava();lista()};
-$('limpar').onclick=()=>{if(atual!=='Default'&&confirm('Apagar "'+atual+'"?')){delete salvas[atual];grava();lista()}};
-$('copiar').onclick=()=>{const t=['cena\tângulo\teixo\tdistância m\tzoom mm\tdesloc. lat m\tdesloc. vert m\tocupa %'];
- CENAS.forEach(n=>{const v=salvas[n];if(v)t.push([n,v.az,v.el,v.di,v.zo,v.dx,v.dy,v.ocupa||''].join('\t'))});
- navigator.clipboard.writeText(t.join('\n')).then(()=>$('copiar').textContent='Copiado ✓',()=>prompt('Copie:',t.join('\n')))};
-ids.forEach(k=>$(k).value=salvas['Default'][k]);
-lista();
+// ângulos do racha: proposta inicial, ajustável
+const presets=[
+ ['Largada (lateral baixa)',{az:270,el:3,di:7,zo:28,dx:0,dy:0}],
+ ['Perseguição (traseira)',{az:0,el:8,di:7,zo:35,dx:0,dy:-.3}],
+ ['Ultrapassagem 3/4 frente',{az:215,el:6,di:8,zo:35,dx:-.8,dy:0}],
+ ['Lado a lado (tele)',{az:90,el:4,di:20,zo:85,dx:1.2,dy:0}],
+ ['Aérea de pista',{az:30,el:65,di:22,zo:35,dx:0,dy:0}],
+ ['Chegada (frente baixa)',{az:180,el:2,di:6,zo:24,dx:0,dy:.2}],
+];
+presets.forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{ids.forEach(k=>$(k).value=v[k]);desenhar()};$('presets').append(b)});
+$('copiar').onclick=()=>{const v=valores();const linhaTxt=`ângulo ${v.az}° | eixo ${v.el}° | distância ${v.di} m | zoom ${v.zo} mm | desloc. ${v.dx}/${v.dy} m\n`+$('saida').textContent;navigator.clipboard.writeText(linhaTxt)};
 desenhar();
 </script></body></html>
